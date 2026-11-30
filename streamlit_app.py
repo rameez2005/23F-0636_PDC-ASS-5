@@ -10,6 +10,137 @@ import streamlit as st
 
 st.set_page_config(page_title="PDC Assignment 5", layout="wide")
 
+# ---------------------------------------------------------------- styling only
+st.markdown(
+    """
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+:root {
+    --paper: #EDF1F5;
+    --ink: #17212B;
+    --muted: #5B6773;
+    --navy: #16263F;
+    --teal: #0E7C86;
+    --teal-dark: #0A5E66;
+    --amber: #E3A008;
+    --line: #CBD4DD;
+    --card: #FFFFFF;
+}
+
+html, body, .stApp, [class*="css"] {
+    font-family: 'IBM Plex Sans', sans-serif;
+    color: var(--ink);
+}
+.stApp { background: var(--paper); }
+.block-container { padding-top: 1.6rem; max-width: 1280px; }
+header[data-testid="stHeader"] { background: transparent; }
+
+/* page banner */
+.banner {
+    background: var(--navy);
+    color: #F3F6FA;
+    padding: 1.6rem 2rem;
+    border-radius: 6px;
+    border-left: 8px solid var(--amber);
+    margin-bottom: 1.4rem;
+}
+.banner h1 {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-weight: 600;
+    font-size: 1.9rem;
+    letter-spacing: -0.01em;
+    margin: 0;
+    padding: 0;
+    color: #F3F6FA;
+}
+
+/* section headings */
+h2, h3 {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--navy);
+}
+h2 { border-bottom: 2px solid var(--navy); padding-bottom: 0.35rem; margin-bottom: 1rem; }
+
+/* tabs as a segmented bar */
+div[data-baseweb="tab-list"] {
+    gap: 0;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 4px;
+    width: fit-content;
+}
+button[data-baseweb="tab"] {
+    height: 2.4rem;
+    padding: 0 1.2rem;
+    border-radius: 4px;
+    color: var(--muted);
+    font-weight: 500;
+}
+button[data-baseweb="tab"][aria-selected="true"] {
+    background: var(--navy);
+    color: #FFFFFF;
+}
+div[data-baseweb="tab-highlight"], div[data-baseweb="tab-border"] { display: none; }
+
+/* each program sits on its own card */
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    box-shadow: none;
+}
+
+/* buttons */
+.stButton > button {
+    background: var(--teal);
+    color: #FFFFFF;
+    border: none;
+    border-radius: 4px;
+    padding: 0.5rem 1.3rem;
+    font-weight: 500;
+}
+.stButton > button:hover { background: var(--teal-dark); color: #FFFFFF; }
+.stButton > button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+
+/* code and output */
+div[data-testid="stCode"] pre, code {
+    font-family: 'IBM Plex Mono', monospace !important;
+    font-size: 0.86rem;
+}
+div[data-testid="stCode"] {
+    border: 1px solid var(--line);
+    border-radius: 4px;
+}
+
+/* expander, inputs, tables */
+div[data-testid="stExpander"] {
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: #F7F9FB;
+}
+div[data-baseweb="select"] > div, div[data-testid="stNumberInput"] input {
+    border-radius: 4px;
+    border-color: var(--line);
+}
+div[data-testid="stDataFrame"] {
+    border: 1px solid var(--line);
+    border-radius: 4px;
+}
+.out-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 0.3rem;
+}
+</style>
+""",
+    unsafe_allow_html=True,
+)
+
 # key: (c file, title, what it does, allowed process counts, default p, needs a/b range, sort output lines?)
 PROGRAMS = {
     "1A": ("1A_message_chain.c", "1A - Point-to-point message chain",
@@ -60,27 +191,37 @@ def run_mpi(c_file, p, args, sort_lines):
 
 def show_program(key):
     c_file, title, desc, p_options, p_default, needs_range, sort_lines = PROGRAMS[key]
-    st.subheader(title)
-    st.write(desc)
-    with st.expander("Show C source code"):
-        st.code(open(os.path.join("mpi_programs", c_file)).read(), language="c")
+    with st.container(border=True):
+        st.subheader(title)
+        left, right = st.columns([1, 1.25], gap="large")
 
-    cols = st.columns(3)
-    p = cols[0].selectbox("Number of processes (p)", p_options, index=p_options.index(p_default), key=f"p_{key}")
-    args = []
-    if needs_range:
-        a = cols[1].number_input("a (start)", 0, 2_000_000, 2, key=f"a_{key}")
-        b = cols[2].number_input("b (end)", 1, 2_000_000, 100_000, key=f"b_{key}")
-        args = [str(int(a)), str(int(b))]
+        # left: description + controls
+        with left:
+            st.write(desc)
+            p = st.selectbox("Number of processes (p)", p_options, index=p_options.index(p_default), key=f"p_{key}")
+            args = []
+            if needs_range:
+                c1, c2 = st.columns(2)
+                a = c1.number_input("a (start)", 0, 2_000_000, 2, key=f"a_{key}")
+                b = c2.number_input("b (end)", 1, 2_000_000, 100_000, key=f"b_{key}")
+                args = [str(int(a)), str(int(b))]
+            run = st.button("Compile & run", key=f"run_{key}")
 
-    if st.button("Compile & run", key=f"run_{key}"):
-        if shutil.which("mpicc") and shutil.which("mpirun"):
-            with st.spinner("Running..."):
-                st.code(run_mpi(c_file, p, args, sort_lines), language="text")
-        else:
-            st.info("MPI is not installed on this server, so here is a recorded sample run instead.")
-            st.code(SAMPLES.get(key, "No sample available."), language="text")
-    st.divider()
+        # right: output
+        with right:
+            st.markdown('<div class="out-label">Output</div>', unsafe_allow_html=True)
+            if run:
+                if shutil.which("mpicc") and shutil.which("mpirun"):
+                    with st.spinner("Running..."):
+                        st.code(run_mpi(c_file, p, args, sort_lines), language="text")
+                else:
+                    st.info("MPI is not installed on this server, so here is a recorded sample run instead.")
+                    st.code(SAMPLES.get(key, "No sample available."), language="text")
+            else:
+                st.caption("Press Compile & run to see the result here.")
+
+        with st.expander("Show C source code"):
+            st.code(open(os.path.join("mpi_programs", c_file)).read(), language="c")
 
 
 def show_q3():
@@ -89,26 +230,37 @@ def show_q3():
         st.warning("Copy the `results/` and `figures/` folders produced by main.ipynb next to this app.")
         return
     df = pd.read_csv("results/metrics.csv")
-    st.dataframe(df, width="stretch")
+    with st.container(border=True):
+        st.dataframe(df, width="stretch")
 
-    metric = st.selectbox("Metric to plot", ["S", "E", "T_P", "C", "T_o", "f"], index=0)
-    chart = df.pivot(index="p", columns="n", values=metric)
-    chart.columns = [f"n = {n:.0e}" for n in chart.columns]
-    st.line_chart(chart)
-
-    st.subheader("Problem size needed for E >= 0.6")
-    for p in sorted(df[df.p > 1].p.unique()):
-        ok = df[(df.p == p) & (df.E >= 0.6)]
-        st.write(f"p = {p}: " + (f"n = {int(ok.n.min()):.0e}" if len(ok) else "not reached for any tested n"))
+    chart_col, size_col = st.columns([2, 1], gap="large")
+    with chart_col:
+        with st.container(border=True):
+            metric = st.selectbox("Metric to plot", ["S", "E", "T_P", "C", "T_o", "f"], index=0)
+            chart = df.pivot(index="p", columns="n", values=metric)
+            chart.columns = [f"n = {n:.0e}" for n in chart.columns]
+            st.line_chart(chart)
+    with size_col:
+        with st.container(border=True):
+            st.subheader("Problem size needed for E >= 0.6")
+            for p in sorted(df[df.p > 1].p.unique()):
+                ok = df[(df.p == p) & (df.E >= 0.6)]
+                st.write(f"p = {p}: " + (f"n = {int(ok.n.min()):.0e}" if len(ok) else "not reached for any tested n"))
 
     st.subheader("Figures")
-    for name in ["dashboard", "time_vs_p", "speedup_vs_p", "efficiency_vs_p", "overhead_vs_p"]:
-        path = f"figures/{name}.png"
-        if os.path.exists(path):
-            st.image(path, width="stretch")
+    names = [n for n in ["dashboard", "time_vs_p", "speedup_vs_p", "efficiency_vs_p", "overhead_vs_p"]
+             if os.path.exists(f"figures/{n}.png")]
+    if "dashboard" in names:
+        st.image("figures/dashboard.png", width="stretch")
+        names.remove("dashboard")
+    for i in range(0, len(names), 2):
+        cols = st.columns(2, gap="large")
+        for col, name in zip(cols, names[i:i + 2]):
+            col.image(f"figures/{name}.png", width="stretch")
 
 
-st.title("PDC Assignment 4 - Message-Passing Paradigm")
+st.markdown('<div class="banner"><h1>PDC Assignment 4 - Message-Passing Paradigm</h1></div>',
+            unsafe_allow_html=True)
 tab1, tab2, tab3 = st.tabs(["Q1 - Ring & Deadlock", "Q2 - Collectives", "Q3 - Performance Analyzer"])
 with tab1:
     st.header("Q1 - Ring Communication & Deadlock-Safe MPI")
